@@ -1,12 +1,9 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { GoapVisualizerComponent } from './goap-visualizer/goap-visualizer';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.sass'
+  imports: [GoapVisualizerComponent],
+  template: '<app-goap-visualizer />',
 })
-export class App {
-  protected readonly title = signal('goap-visualizer');
-}
+export class App {}

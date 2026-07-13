@@ -1,0 +1,79 @@
+<section class="visualizer-layout" aria-label="GOAP Search Algorithm Visualizer">
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-title">
+      <h1>GOAP Visualizer</h1>
+      <p class="subtitle">Search Algorithm Explorer</p>
+    </div>
+  </header>
+
+  <!-- ── Control Panel ───────────────────────────────────────────────────── -->
+  <div class="control-panel" role="toolbar" aria-label="Traversal controls">
+    <div class="control-group">
+      <label for="algorithm-select" class="control-label">Algorithm</label>
+      <select
+        id="algorithm-select"
+        class="algorithm-select"
+        [value]="selectedAlgorithm()"
+        (change)="onAlgorithmChange($any($event.target).value)"
+        [disabled]="isRunning()"
+        aria-label="Choose search algorithm"
+      >
+        <option value="BFS">BFS — Breadth-First Search</option>
+        <option value="DFS">DFS — Depth-First Search</option>
+        <option value="A*">A* — Optimal Weighted Search</option>
+      </select>
+    </div>
+
+    <div class="control-group button-group">
+      <button
+        id="run-btn"
+        class="btn btn-primary"
+        (click)="runTraversal()"
+        [disabled]="isRunning()"
+        [attr.aria-busy]="isRunning()"
+        aria-label="Run traversal"
+      >
+        {{ runButtonLabel() }}
+      </button>
+      <button
+        id="reset-btn"
+        class="btn btn-secondary"
+        (click)="resetGraph()"
+        aria-label="Reset graph"
+      >
+        ↺  Reset
+      </button>
+    </div>
+
+    <div class="step-display" role="status" aria-live="polite" aria-atomic="true">
+      <span class="step-icon" [class.active]="isRunning()">●</span>
+      <span class="step-text">{{ currentStep() }}</span>
+    </div>
+  </div>
+
+  <!-- ── Legend ───────────────────────────────────────────────────────────── -->
+  <div class="legend" aria-label="Graph legend">
+    <div class="legend-item">
+      <span class="legend-swatch start"></span>
+      <span>Start (Idle)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch goal"></span>
+      <span>Goal (Fire Built)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch highlighted"></span>
+      <span>Current Step</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch explored"></span>
+      <span>Explored</span>
+    </div>
+  </div>
+
+  <!-- ── Cytoscape Container ─────────────────────────────────────────────── -->
+  <div class="cy-wrapper">
+    <div #cyContainer id="cy" class="cy-container"></div>
+  </div>
+</section>
