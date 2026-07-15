@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { GoapVisualizerComponent } from './goap-visualizer/goap-visualizer';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
 
 @Component({
   selector: 'app-root',
-  imports: [GoapVisualizerComponent],
-  template: '<app-goap-visualizer />',
+  imports: [DashboardComponent],
+  templateUrl: 'app.html',
 })
 export class App {}
