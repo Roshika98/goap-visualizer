@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import cytoscape, { ElementDefinition, StylesheetStyle } from 'cytoscape';
 import { PlannerService } from '../../core/planner/planner.service';
 import { SearchNode } from '../../core/models/search-node';
-import { getStateLabel } from '../../core/models/world-state';
+import { getStateLabel, getStateDelta } from '../../core/models/world-state';
+import { SearchEdge } from '../../core/search/search-types';
 
 const CYTOSCAPE_STYLES: StylesheetStyle[] = [
   {
@@ -30,22 +31,12 @@ const CYTOSCAPE_STYLES: StylesheetStyle[] = [
   {
     selector: 'edge',
     style: {
-      'width': 2.5,
+      'width': 2,
       'line-color': '#334155',
       'target-arrow-color': '#334155',
       'target-arrow-shape': 'triangle',
       'curve-style': 'bezier',
-      'label': 'data(label)',
-      'font-size': '9px',
-      'font-family': 'Inter, sans-serif',
-      'font-weight': 500,
-      'color': '#94a3b8',
-      'text-rotation': 'autorotate',
-      'text-margin-y': -12,
-      'text-background-color': '#0f172a',
-      'text-background-opacity': 0.85,
-      'text-background-padding': '4px',
-      'transition-property': 'line-color, target-arrow-color, width, color',
+      'transition-property': 'line-color, target-arrow-color, width',
       'transition-duration': 250,
     },
   },
@@ -221,8 +212,11 @@ const CYTOSCAPE_STYLES: StylesheetStyle[] = [
       <div class="graph-legend">
         <div class="legend-title">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
-          Search Tree Legend
+          Search Tree
         </div>
+        <p style="margin: 0; font-size: 0.65rem; color: #6b7280; line-height: 1.3;">
+          Nodes = actions with state changes. Colors = algorithm progress.
+        </p>
         <div class="legend-grid">
           <div class="legend-item"><span class="legend-dot" style="background: #064e3b; border: 2px solid #34d399;"></span> Start Node</div>
           <div class="legend-item"><span class="legend-dot" style="background: #7f1d1d; border: 2px solid #ef4444;"></span> Goal Node</div>
@@ -300,19 +294,19 @@ export class GraphViewerComponent implements AfterViewInit, OnDestroy {
   /**
    * Translates models into Cytoscape data nodes and renders them, laying out a Tree structure.
    */
-  private renderGraph(nodes: SearchNode[], edges: any[]): void {
+  private renderGraph(nodes: SearchNode[], edges: SearchEdge[]): void {
     this.cy.elements().remove();
 
     const cyNodes: ElementDefinition[] = nodes.map(n => {
-      // Build visual multiline label
-      const stateLabel = n.action ? `After: ${n.action.name}` : 'Start';
-      const label = `${stateLabel}\ng:${n.g} h:${n.h}\nf:${n.f}`;
+      const label = n.action && n.parent
+        ? `${n.action.name}\n${getStateDelta(n.parent.state, n.state)}\ng:${n.g} h:${n.h} f:${n.f}`
+        : `Start\n${getStateLabel(n.state)}\ng:${n.g} h:${n.h} f:${n.f}`;
 
       return {
         data: {
           id: n.id,
           label: label,
-          isStart: !n.parent,
+          isStart: n.id === 'start',
           isGoal: n.state.boatReady
         }
       };
@@ -322,8 +316,7 @@ export class GraphViewerComponent implements AfterViewInit, OnDestroy {
       data: {
         id: e.id,
         source: e.source,
-        target: e.target,
-        label: `${e.actionName} (${e.cost})`
+        target: e.target
       }
     }));
 
@@ -370,20 +363,20 @@ export class GraphViewerComponent implements AfterViewInit, OnDestroy {
 
     // 2. Set Frontier (Open Set) nodes
     currentStep.openSet.forEach((item: any) => {
-      const node = this.cy.$(`#${item.id}`);
+      const node = this.cy.getElementById(item.id);
       node.addClass('frontier');
       node.incomers('edge').addClass('frontier-edge');
     });
 
     // 3. Set Explored (Closed Set) nodes
     currentStep.closedSet.forEach((nodeId: string) => {
-      const node = this.cy.$(`#${nodeId}`);
+      const node = this.cy.getElementById(nodeId);
       node.addClass('explored');
       node.incomers('edge').addClass('highlighted-edge');
     });
 
     // 4. Set Current Node (Yellow)
-    const currNode = this.cy.$(`#${currentStep.currentNodeId}`);
+    const currNode = this.cy.getElementById(currentStep.currentNodeId);
     currNode.removeClass('frontier explored'); // override
     currNode.addClass('current-node');
     currNode.incomers('edge').addClass('highlighted-edge');
@@ -391,7 +384,7 @@ export class GraphViewerComponent implements AfterViewInit, OnDestroy {
     // 5. Highlight Solution Path if we succeeded AND we are at the final step
     if (isAtEnd && success && solutionPath.length > 0) {
       solutionPath.forEach((nodeId: string) => {
-        const node = this.cy.$(`#${nodeId}`);
+        const node = this.cy.getElementById(nodeId);
         node.addClass('solution');
       });
 
@@ -399,7 +392,8 @@ export class GraphViewerComponent implements AfterViewInit, OnDestroy {
       for (let i = 0; i < solutionPath.length - 1; i++) {
         const src = solutionPath[i];
         const tgt = solutionPath[i + 1];
-        this.cy.elements().filter(`edge[source="${src}"][target="${tgt}"]`).addClass('solution');
+        const edgeId = `edge_${src}_to_${tgt}`;
+        this.cy.getElementById(edgeId).addClass('solution');
       }
     }
   }

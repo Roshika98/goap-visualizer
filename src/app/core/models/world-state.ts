@@ -1,5 +1,6 @@
 export interface WorldState {
   materialsAvailable: boolean;
+  materialsUsed: boolean;
   hullComplete: boolean;
   engineInstalled: boolean;
   interiorComplete: boolean;
@@ -11,6 +12,7 @@ export interface WorldState {
 
 export const DEFAULT_WORLD_STATE: WorldState = {
   materialsAvailable: false,
+  materialsUsed: false,
   hullComplete: false,
   engineInstalled: false,
   interiorComplete: false,
@@ -25,7 +27,7 @@ export const DEFAULT_WORLD_STATE: WorldState = {
  * to check for duplicate search nodes.
  */
 export function serializeState(state: WorldState): string {
-  return `${state.materialsAvailable ? 'M' : 'm'}-${state.hullComplete ? 'H' : 'h'}-${state.engineInstalled ? 'E' : 'e'}-${state.interiorComplete ? 'I' : 'i'}-${state.boatReady ? 'R' : 'r'}-${state.interiorType || 'none'}`;
+  return `${state.materialsAvailable ? 'M' : 'm'}-${state.materialsUsed ? 'U' : 'u'}-${state.hullComplete ? 'H' : 'h'}-${state.engineInstalled ? 'E' : 'e'}-${state.interiorComplete ? 'I' : 'i'}-${state.boatReady ? 'R' : 'r'}-${state.interiorType || 'none'}`;
 }
 
 /**
@@ -43,4 +45,19 @@ export function getStateLabel(state: WorldState): string {
     parts.push(`Interior (${state.interiorType || 'basic'})`);
   }
   return parts.length === 0 ? 'Start (Idle)' : parts.join(' + ');
+}
+
+/**
+ * Returns a compact before -> after label describing how the world state changed.
+ */
+export function getStateDelta(before: WorldState, after: WorldState): string {
+  const beforeLabel = getStateLabel(before);
+  const afterLabel = getStateLabel(after);
+  let delta = `${beforeLabel} -> ${afterLabel}`;
+
+  if (after.budget !== before.budget) {
+    delta += `, budget: ${after.budget}$`;
+  }
+
+  return delta;
 }

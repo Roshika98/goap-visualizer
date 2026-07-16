@@ -14,6 +14,7 @@ export function runBFS(
     () => 0, // f is 0
     (frontier, node) => frontier.push(node), // FIFO insert (push to end)
     (frontier) => frontier.shift(), // FIFO pop (take from start)
-    'BFS'
+    'BFS',
+    { deduplicateByStateKey: false }
   );
 }

@@ -14,6 +14,7 @@ export function runDFS(
     () => 0, // f is 0
     (frontier, node) => frontier.push(node), // LIFO insert (push to end)
     (frontier) => frontier.pop(), // LIFO pop (take from end)
-    'DFS'
+    'DFS',
+    { deduplicateByStateKey: false }
   );
 }

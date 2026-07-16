@@ -1,6 +1,12 @@
 import { SearchNode } from '../models/search-node';
 import { Action } from '../models/action';
 
+export interface SearchEdge {
+  id: string;
+  source: string;
+  target: string;
+}
+
 export interface SearchStep {
   currentNodeId: string;
   openSet: { id: string; f: number; g: number; h: number; stateLabel: string }[];
@@ -11,7 +17,7 @@ export interface SearchStep {
 
 export interface SearchResult {
   nodes: SearchNode[];
-  edges: { id: string; source: string; target: string; actionName: string; cost: number }[];
+  edges: SearchEdge[];
   steps: SearchStep[];
   solutionPath: string[];     // Array of SearchNode IDs from start to goal
   solutionActions: Action[];

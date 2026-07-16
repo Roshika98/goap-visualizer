@@ -9,6 +9,7 @@ import { runUCS } from '../search/uniform-cost';
 import { runGreedy } from '../search/greedy';
 import { runAStar } from '../search/astar';
 import { HeuristicType } from '../search/heuristic';
+import { generateFullSearchTree } from '../search/search-engine';
 
 export type AlgorithmType = 'BFS' | 'DFS' | 'UCS' | 'GREEDY' | 'ASTAR';
 
@@ -26,7 +27,8 @@ export class PlannerService {
   readonly isPlaying = signal<boolean>(false);
   readonly playbackSpeed = signal<number>(800); // milliseconds
 
-  private playIntervalId: any = null;
+  private playIntervalId: ReturnType<typeof setInterval> | null = null;
+  private plannerRunId = 0;
 
   // Computed Signals
   readonly isSearchExecuted = computed(() => this.searchResult() !== null);
@@ -87,18 +89,29 @@ export class PlannerService {
   });
 
   /**
+   * Creates an isolated snapshot of the user-configured initial world state.
+   */
+  private createPlanningSnapshot(): WorldState {
+    return {
+      ...this.initialWorldState(),
+      daysPassed: 0,
+    };
+  }
+
+  /**
    * Triggers the planning search space generation and saves the result trace.
    */
   runPlanner(): void {
     this.stopAutoPlay();
-    
-    const state = { ...this.initialWorldState() };
-    // Clear daysPassed so the planner starts counting from 0
-    state.daysPassed = 0;
+
+    const runId = ++this.plannerRunId;
+    const state = this.createPlanningSnapshot();
+    const algorithm = this.selectedAlgorithm();
+    const heuristic = this.heuristicType();
 
     let searchTrace: SearchResult;
 
-    switch (this.selectedAlgorithm()) {
+    switch (algorithm) {
       case 'BFS':
         searchTrace = runBFS(state, SHIPYARD_ACTIONS);
         break;
@@ -109,33 +122,40 @@ export class PlannerService {
         searchTrace = runUCS(state, SHIPYARD_ACTIONS);
         break;
       case 'GREEDY':
-        searchTrace = runGreedy(state, SHIPYARD_ACTIONS, this.heuristicType());
+        searchTrace = runGreedy(state, SHIPYARD_ACTIONS, heuristic);
         break;
       case 'ASTAR':
       default:
-        searchTrace = runAStar(state, SHIPYARD_ACTIONS, this.heuristicType());
+        searchTrace = runAStar(state, SHIPYARD_ACTIONS, heuristic);
         break;
     }
 
-    // Generate the full possible state space to display visually
-    import('../search/search-engine').then(m => {
-      const fullSpace = m.generateFullStateSpace(state, SHIPYARD_ACTIONS);
-      
-      const finalResult: SearchResult = {
-        ...searchTrace,
-        nodes: fullSpace.nodes,
-        edges: fullSpace.edges
-      };
+    if (runId !== this.plannerRunId) {
+      return;
+    }
 
-      this.searchResult.set(finalResult);
-      
-      // Start at the first step
-      if (finalResult.steps.length > 0) {
-        this.currentStepIndex.set(0);
-      } else {
-        this.currentStepIndex.set(-1);
-      }
-    });
+    // Build a full reachable graph for the given world state, but keep playback
+    // (frontier/explored/current/solution) driven by the selected algorithm trace.
+    const graphState = this.createPlanningSnapshot();
+    const fullTree = generateFullSearchTree(graphState, SHIPYARD_ACTIONS);
+
+    if (runId !== this.plannerRunId) {
+      return;
+    }
+
+    const finalResult: SearchResult = {
+      ...searchTrace,
+      nodes: fullTree.nodes,
+      edges: fullTree.edges
+    };
+
+    this.searchResult.set(finalResult);
+
+    if (finalResult.steps.length > 0) {
+      this.currentStepIndex.set(0);
+    } else {
+      this.currentStepIndex.set(-1);
+    }
   }
 
   /**
@@ -211,6 +231,7 @@ export class PlannerService {
    */
   resetPlanner(): void {
     this.stopAutoPlay();
+    this.plannerRunId++;
     this.searchResult.set(null);
     this.currentStepIndex.set(-1);
   }
